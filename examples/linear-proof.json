@@ -1,0 +1,55 @@
+{
+  "metadata": {
+    "title": "Example: A Short Proof Chain",
+    "subtitle": "A separate JSON file with different sections, labels, and dependencies.",
+    "resultLabel": "statements"
+  },
+  "sectionOrder": ["Foundations", "Main argument", "Consequences"],
+  "layout": {
+    "maxColumns": 3
+  },
+  "results": [
+    {
+      "id": "def-group",
+      "number": "1.1",
+      "kind": "main",
+      "title": "Group definition",
+      "section": "Foundations",
+      "detail": "A standalone definition with no prerequisites.",
+      "deps": []
+    },
+    {
+      "id": "lemma-order",
+      "number": "1.2",
+      "kind": "lemma",
+      "title": "Order divisibility lemma",
+      "section": "Foundations",
+      "deps": ["def-group"]
+    },
+    {
+      "id": "thm-lagrange",
+      "number": "2.1",
+      "kind": "theorem",
+      "title": "Lagrange's theorem",
+      "section": "Main argument",
+      "detail": "The main result in this small example.",
+      "deps": ["lemma-order"]
+    },
+    {
+      "id": "cor-prime",
+      "number": "3.1",
+      "kind": "corollary",
+      "title": "Groups of prime order",
+      "section": "Consequences",
+      "deps": ["thm-lagrange"]
+    },
+    {
+      "id": "prop-cyclic",
+      "number": "3.2",
+      "kind": "proposition",
+      "title": "Cyclic consequence",
+      "section": "Consequences",
+      "deps": ["thm-lagrange", "cor-prime"]
+    }
+  ]
+}

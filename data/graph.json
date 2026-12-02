@@ -1,0 +1,402 @@
+{
+  "metadata": {
+    "title": "Theorem Dependencies",
+    "subtitle": "Direct proof dependencies in the manuscript. Arrows point downward from a prerequisite to the result that uses it.",
+    "resultLabel": "results"
+  },
+  "sectionOrder": [
+    "Introduction",
+    "Section 2",
+    "Section 3",
+    "Section 4",
+    "Section 5",
+    "Section 6",
+    "Appendix A"
+  ],
+  "layout": {
+    "maxColumns": 6,
+    "levelOverrides": {
+      "UPC": 7
+    },
+    "lastInLayer": [
+      "UPC"
+    ]
+  },
+  "results": [
+    {
+      "id": "A",
+      "number": "A",
+      "kind": "main",
+      "title": "Polynomial bases",
+      "section": "Introduction",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Theorem A is Theorem 4.7 restated in the introduction."
+    },
+    {
+      "id": "B",
+      "number": "B",
+      "kind": "main",
+      "title": "Type-zero generators",
+      "section": "Introduction",
+      "deps": [
+        "TZ"
+      ],
+      "detail": "Theorem B is proved by Theorem 4.10."
+    },
+    {
+      "id": "C",
+      "number": "C",
+      "kind": "main",
+      "title": "All-type generators and complements",
+      "section": "Introduction",
+      "deps": [
+        "MAT",
+        "UPC"
+      ],
+      "detail": "Part (i) is proved by Theorem 4.16. Part (ii) is proved by Lemma 4.17."
+    },
+    {
+      "id": "D",
+      "number": "D",
+      "kind": "main",
+      "title": "Normalization and free basis",
+      "section": "Introduction",
+      "deps": [
+        "CN",
+        "FCB",
+        "ATN",
+        "ORN"
+      ],
+      "detail": "Part (i) uses Corollary 5.3, part (ii) uses Theorem 5.2, and part (iii) uses Theorem 5.5 together with Corollary 5.6 for strictness."
+    },
+    {
+      "id": "U",
+      "number": "2.2",
+      "kind": "theorem",
+      "title": "Drinfeld uniformization",
+      "section": "Section 2",
+      "deps": [],
+      "detail": "A classical input; no earlier result in the paper is used."
+    },
+    {
+      "id": "R",
+      "number": "2.4",
+      "kind": "proposition",
+      "title": "Coefficient reconstruction",
+      "section": "Section 2",
+      "deps": [],
+      "detail": "No earlier theorem-like result in the paper is used."
+    },
+    {
+      "id": "CR",
+      "number": "2.5",
+      "kind": "corollary",
+      "title": "Coefficient-ring description",
+      "section": "Section 2",
+      "deps": [
+        "R"
+      ],
+      "detail": "Uses Proposition 2.4."
+    },
+    {
+      "id": "DProp",
+      "number": "2.7",
+      "kind": "proposition",
+      "title": "Discriminant identities",
+      "section": "Section 2",
+      "deps": [],
+      "detail": "No earlier theorem-like result in the paper is used."
+    },
+    {
+      "id": "DM",
+      "number": "2.8",
+      "kind": "corollary",
+      "title": "Discriminant modularity",
+      "section": "Section 2",
+      "deps": [
+        "DProp"
+      ],
+      "detail": "Uses Proposition 2.7, especially the power identity for the discriminant."
+    },
+    {
+      "id": "PS",
+      "number": "3.2",
+      "kind": "lemma",
+      "title": "Polynomial simplification",
+      "section": "Section 3",
+      "deps": [],
+      "detail": "No earlier theorem-like result in the paper is used."
+    },
+    {
+      "id": "RJ",
+      "number": "3.4",
+      "kind": "proposition",
+      "title": "Root-free j-invariant",
+      "section": "Section 3",
+      "deps": [
+        "DM"
+      ],
+      "detail": "Uses Corollary 2.8 for the discriminant’s membership in the coefficient fraction field."
+    },
+    {
+      "id": "FDP",
+      "number": "3.6",
+      "kind": "lemma",
+      "title": "Free-determinant period",
+      "section": "Section 3",
+      "deps": [
+        "U"
+      ],
+      "detail": "Uses Theorem 2.2 together with the external determinant and analytic-uniformization inputs cited in the proof."
+    },
+    {
+      "id": "CP",
+      "number": "3.7",
+      "kind": "proposition",
+      "title": "Identification of the coarse curve",
+      "section": "Section 3",
+      "deps": [
+        "RJ",
+        "FDP"
+      ],
+      "detail": "Uses Proposition 3.4 for the rational inverse and Lemma 3.6 to identify the determinant fiber with the free-lattice component."
+    },
+    {
+      "id": "ELO",
+      "number": "3.8",
+      "kind": "proposition",
+      "title": "Elliptic local order",
+      "section": "Section 3",
+      "deps": [],
+      "detail": "No earlier theorem-like result in the paper is used."
+    },
+    {
+      "id": "DT",
+      "number": "4.4",
+      "kind": "proposition",
+      "title": "Divisor table",
+      "section": "Section 4",
+      "deps": [
+        "PS",
+        "CP",
+        "ELO"
+      ],
+      "detail": "Uses Lemma 3.2 for a nonvanishing coefficient, Proposition 3.7 for the cusp and elliptic-point locations, and Proposition 3.8 for the local order convention."
+    },
+    {
+      "id": "SCL",
+      "number": "4.5",
+      "kind": "proposition",
+      "title": "Standard-cusp leading terms",
+      "section": "Section 4",
+      "deps": [
+        "PS",
+        "FDP",
+        "CP",
+        "DT"
+      ],
+      "detail": "Uses Lemma 3.2, Lemma 3.6, Proposition 3.7, and Proposition 4.4 for nonvanishing, the period, the remaining cusp, and the divisor orders."
+    },
+    {
+      "id": "Basis",
+      "number": "4.7",
+      "kind": "theorem",
+      "title": "Bases in every weight and type",
+      "section": "Section 4",
+      "deps": [
+        "DT"
+      ],
+      "detail": "Uses Proposition 4.4 to translate holomorphy into polynomial degree conditions."
+    },
+    {
+      "id": "TZ",
+      "number": "4.10",
+      "kind": "theorem",
+      "title": "Minimal type-zero generators",
+      "section": "Section 4",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses Theorem 4.7 for the basis and dimension formulas in each type-zero weight."
+    },
+    {
+      "id": "FNE",
+      "number": "4.11",
+      "kind": "corollary",
+      "title": "Four coefficient forms are not enough",
+      "section": "Section 4",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses the dimension formulas supplied by Theorem 4.7."
+    },
+    {
+      "id": "AG",
+      "number": "4.12",
+      "kind": "theorem",
+      "title": "Finite all-type generating set",
+      "section": "Section 4",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses Theorem 4.7 for the initial space in each sector and for holomorphy of the generators."
+    },
+    {
+      "id": "IS",
+      "number": "4.14",
+      "kind": "proposition",
+      "title": "Indecomposable spaces",
+      "section": "Section 4",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses Theorem 4.7 for nonvanishing and the polynomial-space description of each weight-and-type space."
+    },
+    {
+      "id": "MAT",
+      "number": "4.16",
+      "kind": "theorem",
+      "title": "Minimal all-type generators",
+      "section": "Section 4",
+      "deps": [
+        "AG",
+        "IS"
+      ],
+      "detail": "Uses Proposition 4.14 for the indecomposable quotients and Theorem 4.12 to bound the contributing weights."
+    },
+    {
+      "id": "UPC",
+      "number": "4.17",
+      "kind": "lemma",
+      "title": "Universal product complements",
+      "section": "Section 4",
+      "deps": [],
+      "detail": "An independent polynomial-algebra argument; no earlier theorem-like result is used."
+    },
+    {
+      "id": "CC",
+      "number": "4.19",
+      "kind": "proposition",
+      "title": "Prescribed cusp conditions",
+      "section": "Section 4",
+      "deps": [
+        "Basis",
+        "DT"
+      ],
+      "detail": "Uses Theorem 4.7 for the polynomial basis and Proposition 4.4 for the cusp order calculations."
+    },
+    {
+      "id": "FCB",
+      "number": "5.2",
+      "kind": "theorem",
+      "title": "Free coefficient basis",
+      "section": "Section 5",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses Theorem 4.7 for the graded decompositions, dimension formula, and Hilbert-series calculation."
+    },
+    {
+      "id": "CN",
+      "number": "5.3",
+      "kind": "corollary",
+      "title": "Type-zero normalization",
+      "section": "Section 5",
+      "deps": [
+        "CR",
+        "DM",
+        "RJ",
+        "DT",
+        "Basis",
+        "FCB"
+      ],
+      "detail": "Uses Corollary 2.5, Corollary 2.8, Proposition 3.4, Proposition 4.4, Theorem 4.7, and Theorem 5.2 for the coefficient ring, discriminant, inverse, valuations, graded inequalities, and finiteness."
+    },
+    {
+      "id": "ATP",
+      "number": "5.4",
+      "kind": "proposition",
+      "title": "All-type power equation",
+      "section": "Section 5",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses Theorem 4.7 for the basis expression and degree bounds."
+    },
+    {
+      "id": "ATN",
+      "number": "5.5",
+      "kind": "theorem",
+      "title": "All-type normalization",
+      "section": "Section 5",
+      "deps": [
+        "ATP",
+        "AG",
+        "CN"
+      ],
+      "detail": "Uses Proposition 5.4 and Theorem 4.12 for finiteness and one inclusion, and Corollary 5.3 for normality and the type-zero closure argument."
+    },
+    {
+      "id": "ORN",
+      "number": "5.6",
+      "kind": "corollary",
+      "title": "One root is not enough",
+      "section": "Section 5",
+      "deps": [
+        "Basis",
+        "ATN"
+      ],
+      "detail": "Uses Theorem 4.7 to compute the relevant space and Theorem 5.5 for the field extension and basis over the type-zero ring."
+    },
+    {
+      "id": "Q2",
+      "number": "6.1",
+      "kind": "proposition",
+      "title": "Algebraic presentation for q=2",
+      "section": "Section 6",
+      "deps": [
+        "FCB"
+      ],
+      "detail": "Uses Theorem 5.2 for freeness and linear independence in the explicit presentation."
+    },
+    {
+      "id": "Q3",
+      "number": "6.2",
+      "kind": "corollary",
+      "title": "Closed minimal list for q=3",
+      "section": "Section 6",
+      "deps": [
+        "Basis",
+        "AG"
+      ],
+      "detail": "Uses Theorem 4.7 for the initial spaces and Theorem 4.12 for generation throughout later sectors."
+    },
+    {
+      "id": "Q4",
+      "number": "6.3",
+      "kind": "corollary",
+      "title": "Closed minimal list for q=4",
+      "section": "Section 6",
+      "deps": [
+        "Basis",
+        "AG",
+        "DT"
+      ],
+      "detail": "Uses Theorem 4.7 and Theorem 4.12 for the sector argument, and Proposition 4.4 for the exceptional pole calculation at h=1."
+    },
+    {
+      "id": "K",
+      "number": "A.1",
+      "kind": "proposition",
+      "title": "Keller–kappa comparison",
+      "section": "Appendix A",
+      "deps": [
+        "CP",
+        "SCL"
+      ],
+      "detail": "Uses Proposition 3.7 for the cusp and elliptic-point locations and Proposition 4.5 to identify the standard analytic cusp with infinity."
+    }
+  ]
+}
