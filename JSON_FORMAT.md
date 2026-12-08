@@ -95,6 +95,24 @@ Automatic levels use longest-path layering. Only override a level when the visua
 
 All IDs referenced by `layout` must exist. Layout settings affect placement only and never add, remove, or reorder dependencies in the data.
 
+## Offline text format
+
+The **Offline text** dialog exports the same normalized graph structure with an additional format identifier:
+
+```json
+{
+  "format": "theorem-graph-offline-text-v1",
+  "metadata": {"title": "Example", "subtitle": "...", "resultLabel": "results"},
+  "sectionOrder": ["Results"],
+  "layout": {"maxColumns": 6, "levelOverrides": {}, "lastInLayer": []},
+  "results": []
+}
+```
+
+The identifier is optional for ordinary data files and required to have the value `theorem-graph-offline-text-v1` when present. Exported text preserves every result and dependency, not only the visible selection. `layout` is included so a shared graph retains its presentation settings.
+
+The dialog supports editing, clipboard copy, download, file import, paste-and-apply, and reset. Importing replaces the current graph in place and never appends duplicate nodes. `index.html` also embeds the default data and application code, so direct `file://` use requires no server.
+
 ## Selecting a data file
 
 The default source is configured on the body element:

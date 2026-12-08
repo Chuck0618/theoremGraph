@@ -4,6 +4,7 @@
   "type": "object",
   "required": ["results"],
   "properties": {
+    "format": {"const": "theorem-graph-offline-text-v1"},
     "metadata": {
       "type": "object",
       "properties": {

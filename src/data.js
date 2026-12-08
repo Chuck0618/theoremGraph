@@ -122,9 +122,38 @@ export function normalizeGraph(raw) {
   };
 }
 
+export function serializeGraph(data) {
+  return JSON.stringify({
+    format: 'theorem-graph-offline-text-v1',
+    metadata: data.metadata,
+    sectionOrder: data.sectionOrder,
+    layout: data.layout,
+    results: data.results,
+  }, null, 2);
+}
+
+function normalizeOfflineText(text) {
+  let raw;
+  try { raw = JSON.parse(text); }
+  catch { throw new Error('Offline text must be valid JSON. Paste the complete graph object.'); }
+  if (raw.format !== undefined && raw.format !== 'theorem-graph-offline-text-v1') {
+    throw new Error(`Unsupported offline format: ${raw.format}`);
+  }
+  return raw;
+}
+
 export async function loadGraph() {
+  if (window.__offlineText) {
+    const graph = normalizeGraph(normalizeOfflineText(window.__offlineText));
+    graph.source = 'offline text';
+    return graph;
+  }
   if (window.location.protocol === 'file:') {
-    throw new Error('Serve this directory over HTTP instead of opening index.html as a file.');
+    const embedded = document.getElementById('default-graph-data');
+    if (!embedded) throw new Error('The embedded default graph is missing.');
+    const graph = normalizeGraph(JSON.parse(embedded.textContent));
+    graph.source = 'embedded example';
+    return graph;
   }
   const querySource = new URLSearchParams(window.location.search).get('data');
   const requested = querySource || document.body.dataset.graphUrl || './data/graph.json';

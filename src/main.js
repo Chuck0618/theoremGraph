@@ -1,4 +1,4 @@
-import { loadGraph } from './data.js';
+import { loadGraph, serializeGraph } from './data.js';
 
 const KIND_LABELS = {
   main: 'Theorem', theorem: 'Theorem', lemma: 'Lemma',
@@ -22,6 +22,14 @@ function showError(error) {
 }
 
 async function main() {
+  document.getElementById('graph-canvas').replaceChildren();
+  const initialSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  initialSvg.id = 'graph-edges';
+  initialSvg.setAttribute('class', 'graph-edges');
+  document.getElementById('graph-canvas').appendChild(initialSvg);
+  document.getElementById('text-content').replaceChildren();
+  document.getElementById('inspector-content').replaceChildren();
+  delete document.documentElement.dataset.graphError;
   const data = await loadGraph();
   const results = data.results;
   document.title = data.metadata.title;
@@ -356,20 +364,28 @@ async function main() {
     updateGraph();
     if (fromInspector && selectedId) centerNode(selectedId);
   }
-  inspector.addEventListener('click',event => {
+  inspector.onclick = event => {
     const button = event.target.closest('button[data-target]');
     if (button) selectResult(button.dataset.target,true);
-  });
-  document.getElementById('show-all').addEventListener('click',() => {
+  };
+  const inspectorToggle = document.getElementById('inspector-toggle');
+  inspectorToggle.onclick = () => {
+    const expanded = !document.body.classList.contains('inspector-expanded');
+    document.body.classList.toggle('inspector-expanded', expanded);
+    document.body.classList.toggle('inspector-collapsed', !expanded);
+    inspectorToggle.setAttribute('aria-expanded', String(expanded));
+    inspectorToggle.textContent = expanded ? 'Hide details' : 'Details';
+  };
+  document.getElementById('show-all').onclick = () => {
     selectedId = null;
     updateGraph();
-  });
-  document.addEventListener('keydown',event => {
+  };
+  document.onkeydown = event => {
     if (event.key === 'Escape' && selectedId) {
       selectedId = null;
       updateGraph();
     }
-  });
+  };
   function applyZoom(nextZoom,preserveCenter = true) {
     const oldZoom = zoom;
     const centerX = (viewport.scrollLeft + viewport.clientWidth / 2) / oldZoom;
@@ -395,15 +411,66 @@ async function main() {
     applyZoom(Math.max(readableMinimum,fitted),false);
     viewport.scrollTo({left:0,top:0,behavior:'instant'});
   }
-  zoomOut.addEventListener('click',() => { autoFit = false; applyZoom(zoom - .1); });
-  zoomIn.addEventListener('click',() => { autoFit = false; applyZoom(zoom + .1); });
-  document.getElementById('fit-graph').addEventListener('click',fitGraph);
-  let resizeFrame;
-  window.addEventListener('resize',() => {
+  zoomOut.onclick = () => { autoFit = false; applyZoom(zoom - .1); };
+  zoomIn.onclick = () => { autoFit = false; applyZoom(zoom + .1); };
+  document.getElementById('fit-graph').onclick = fitGraph;
+  window.onresize = () => {
     if (!autoFit) return;
     cancelAnimationFrame(resizeFrame);
     resizeFrame = requestAnimationFrame(fitGraph);
-  });
+  };
+
+  function setupOfflineTools(data) {
+    const dialog = document.getElementById('offline-dialog');
+    const textarea = document.getElementById('offline-text');
+    const status = document.getElementById('offline-status');
+    document.getElementById('offline-tools').onclick = () => {
+      textarea.value = serializeGraph(data);
+      status.textContent = 'This is the complete graph, ready to copy or download.';
+      if (!dialog.open) dialog.showModal();
+    };
+    document.getElementById('offline-copy').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+        status.textContent = 'Copied the complete offline graph to the clipboard.';
+      } catch {
+        textarea.focus(); textarea.select();
+        document.execCommand('copy');
+        status.textContent = 'Text selected. Copy it with Ctrl/Cmd+C.';
+      }
+    };
+    document.getElementById('offline-download').onclick = () => {
+      const blob = new Blob([textarea.value], {type: 'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${data.metadata.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-').replace(/^-+|-+$/g, '') || 'theorem-graph'}.txt`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Offline text downloaded. The file contains all results and dependencies.';
+    };
+    const fileInput = document.getElementById('offline-file');
+    document.getElementById('offline-file-button').onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      textarea.value = await file.text();
+      status.textContent = `Loaded ${file.name}. Review the text and choose Apply text.`;
+    };
+    document.getElementById('offline-apply').onclick = async () => {
+      try {
+        window.__offlineText = textarea.value;
+        await main();
+        dialog.close();
+      } catch (error) { status.textContent = error.message; }
+    };
+    document.getElementById('offline-reset').onclick = async () => {
+      delete window.__offlineText;
+      await main();
+      dialog.close();
+    };
+    document.getElementById('offline-close').onclick = () => dialog.close();
+  }
 
   const sectionOrder = data.sectionOrder;
   const textContent = document.getElementById('text-content');
@@ -422,6 +489,7 @@ async function main() {
     textContent.append(heading,list);
   }
 
+  setupOfflineTools(data);
   updateGraph();
   requestAnimationFrame(fitGraph);
 

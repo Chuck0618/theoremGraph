@@ -125,12 +125,30 @@ h1{font-size:clamp(24px,2.4vw,34px);line-height:1.15;letter-spacing:-.025em;font
   .text-view{margin-inline:16px}
 }
 .app-status{padding:14px 28px;border-bottom:1px solid var(--rule);color:var(--text-muted);font-size:14px}
+.inspector-toggle{display:block;width:100%;min-height:44px;margin:0 0 16px;padding:9px 10px;border:1px solid var(--rule);border-radius:5px;background:transparent;text-align:center;font-size:12px;letter-spacing:.04em}
+.inspector-toggle:hover{background:var(--active-soft);border-color:var(--active)}
+.inspector-collapsed .workspace{grid-template-columns:minmax(0,1fr) 44px}
+.inspector-collapsed .inspector{padding:12px 0}
+.inspector-collapsed .inspector-body{display:none}
+.inspector-collapsed .inspector-toggle{height:150px;margin:0;padding:8px 5px;writing-mode:vertical-rl;letter-spacing:.08em}
+.inspector-expanded .workspace{grid-template-columns:minmax(0,1fr) 340px}
+@media(max-width:1000px){.inspector-expanded .workspace{grid-template-columns:minmax(0,1fr) 300px}}
+@media(max-width:767px){.inspector-collapsed .workspace{display:block}.inspector-collapsed .inspector{padding:10px 14px}.inspector-collapsed .inspector-toggle{height:auto;writing-mode:horizontal-tb}.inspector-toggle{margin-bottom:10px}
+.offline-dialog{width:min(760px,92vw);max-height:90dvh;padding:20px;border:1px solid var(--node-border);border-radius:var(--radius);background:var(--surface-panel);color:var(--text)}
+.offline-dialog::backdrop{background:rgba(20,25,28,.45)}
+.offline-dialog h2{font:500 24px/1.2 Georgia,"Times New Roman",serif}
+.offline-dialog p{color:var(--text-muted);font-size:13px;line-height:1.55}
+.offline-text{width:100%;min-height:42dvh;margin:10px 0;padding:12px;resize:vertical;border:1px solid var(--rule);border-radius:5px;background:var(--surface);color:var(--text);font:12px/1.55 "DejaVu Sans Mono",monospace}
+.offline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.offline-actions .control{border-color:var(--rule)}
+.offline-file{max-width:100%;font-size:12px;color:var(--text-muted)}
+.offline-status{min-height:22px;color:var(--text-muted);font-size:12px}
 .app-status.error{color:var(--p-accent);background:var(--active-soft)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
-<body data-graph-url="./data/graph.json">
+<body class="inspector-collapsed" data-graph-url="./data/graph.json">
 <header class="app-header" id="top">
   <div class="header-copy">
     <h1 id="page-title">Theorem Dependencies</h1>
@@ -150,6 +168,7 @@ h1{font-size:clamp(24px,2.4vw,34px);line-height:1.15;letter-spacing:-.025em;font
           <span class="zoom-value" id="zoom-value" aria-live="polite">100%</span>
           <button class="control" id="zoom-in" type="button" aria-label="Zoom in">+</button>
           <button class="control fit-label" id="fit-graph" type="button" title="Fit the graph to the available width">Fit</button>
+          <button class="control" id="offline-tools" type="button" title="Export or import a complete offline text graph">Offline text</button>
         </div>
       </div>
       <div class="graph-viewport" id="graph-viewport" tabindex="0" aria-label="Scrollable graph canvas">
@@ -165,18 +184,1121 @@ h1{font-size:clamp(24px,2.4vw,34px);line-height:1.15;letter-spacing:-.025em;font
       </details>
     </section>
     <aside class="inspector" aria-label="Selected result details">
-      <div id="inspector-content"></div>
-      <div class="legend" aria-label="Node type legend">
-        <span class="legend-item"><span class="legend-mark main"></span>Introduction</span>
-        <span class="legend-item"><span class="legend-mark"></span>Theorem</span>
-        <span class="legend-item"><span class="legend-mark lemma"></span>Lemma</span>
-        <span class="legend-item"><span class="legend-mark proposition"></span>Proposition</span>
-        <span class="legend-item"><span class="legend-mark corollary"></span>Corollary</span>
+      <button class="inspector-toggle" id="inspector-toggle" type="button" aria-expanded="false" aria-controls="inspector-body">Details</button>
+      <div class="inspector-body" id="inspector-body">
+        <div id="inspector-content"></div>
+        <div class="legend" aria-label="Node type legend">
+          <span class="legend-item"><span class="legend-mark main"></span>Introduction</span>
+          <span class="legend-item"><span class="legend-mark"></span>Theorem</span>
+          <span class="legend-item"><span class="legend-mark lemma"></span>Lemma</span>
+          <span class="legend-item"><span class="legend-mark proposition"></span>Proposition</span>
+          <span class="legend-item"><span class="legend-mark corollary"></span>Corollary</span>
+        </div>
       </div>
     </aside>
   </div>
 </main>
-<noscript>This graph requires JavaScript. Serve this directory over HTTP and use a modern browser.</noscript>
-<script type="module" src="./src/main.js"></script>
+<dialog class="offline-dialog" id="offline-dialog" aria-labelledby="offline-title">
+  <h2 id="offline-title">Offline text graph</h2>
+  <p>This single UTF-8 text file contains every result and dependency. Copy it, download it, or paste it here to render another graph without a server.</p>
+  <textarea class="offline-text" id="offline-text" spellcheck="false" aria-label="Offline graph text"></textarea>
+  <div class="offline-actions">
+    <button class="control" id="offline-copy" type="button">Copy text</button>
+    <button class="control" id="offline-download" type="button">Download .txt</button>
+    <button class="control" id="offline-apply" type="button">Apply text</button>
+    <button class="control" id="offline-file-button" type="button">Import .txt</button>
+    <button class="control" id="offline-reset" type="button">Reset example</button>
+    <button class="control" id="offline-close" type="button">Close</button>
+  </div>
+  <input class="offline-file" id="offline-file" type="file" accept=".txt,.json,text/plain,application/json" hidden>
+  <p class="offline-status" id="offline-status" role="status" aria-live="polite"></p>
+</dialog>
+<noscript>This graph requires JavaScript. The default example also works when index.html is opened directly.</noscript>
+<script type="application/json" id="default-graph-data">
+{
+  "metadata": {
+    "title": "Theorem Dependencies",
+    "subtitle": "Direct proof dependencies in the manuscript. Arrows point downward from a prerequisite to the result that uses it.",
+    "resultLabel": "results"
+  },
+  "sectionOrder": [
+    "Introduction",
+    "Section 2",
+    "Section 3",
+    "Section 4",
+    "Section 5",
+    "Section 6",
+    "Appendix A"
+  ],
+  "layout": {
+    "maxColumns": 6,
+    "levelOverrides": {
+      "UPC": 7
+    },
+    "lastInLayer": [
+      "UPC"
+    ]
+  },
+  "results": [
+    {
+      "id": "A",
+      "number": "A",
+      "kind": "main",
+      "title": "Polynomial bases",
+      "section": "Introduction",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Theorem A is Theorem 4.7 restated in the introduction."
+    },
+    {
+      "id": "B",
+      "number": "B",
+      "kind": "main",
+      "title": "Type-zero generators",
+      "section": "Introduction",
+      "deps": [
+        "TZ"
+      ],
+      "detail": "Theorem B is proved by Theorem 4.10."
+    },
+    {
+      "id": "C",
+      "number": "C",
+      "kind": "main",
+      "title": "All-type generators and complements",
+      "section": "Introduction",
+      "deps": [
+        "MAT",
+        "UPC"
+      ],
+      "detail": "Part (i) is proved by Theorem 4.16. Part (ii) is proved by Lemma 4.17."
+    },
+    {
+      "id": "D",
+      "number": "D",
+      "kind": "main",
+      "title": "Normalization and free basis",
+      "section": "Introduction",
+      "deps": [
+        "CN",
+        "FCB",
+        "ATN",
+        "ORN"
+      ],
+      "detail": "Part (i) uses Corollary 5.3, part (ii) uses Theorem 5.2, and part (iii) uses Theorem 5.5 together with Corollary 5.6 for strictness."
+    },
+    {
+      "id": "U",
+      "number": "2.2",
+      "kind": "theorem",
+      "title": "Drinfeld uniformization",
+      "section": "Section 2",
+      "deps": [],
+      "detail": "A classical input; no earlier result in the paper is used."
+    },
+    {
+      "id": "R",
+      "number": "2.4",
+      "kind": "proposition",
+      "title": "Coefficient reconstruction",
+      "section": "Section 2",
+      "deps": [],
+      "detail": "No earlier theorem-like result in the paper is used."
+    },
+    {
+      "id": "CR",
+      "number": "2.5",
+      "kind": "corollary",
+      "title": "Coefficient-ring description",
+      "section": "Section 2",
+      "deps": [
+        "R"
+      ],
+      "detail": "Uses Proposition 2.4."
+    },
+    {
+      "id": "DProp",
+      "number": "2.7",
+      "kind": "proposition",
+      "title": "Discriminant identities",
+      "section": "Section 2",
+      "deps": [],
+      "detail": "No earlier theorem-like result in the paper is used."
+    },
+    {
+      "id": "DM",
+      "number": "2.8",
+      "kind": "corollary",
+      "title": "Discriminant modularity",
+      "section": "Section 2",
+      "deps": [
+        "DProp"
+      ],
+      "detail": "Uses Proposition 2.7, especially the power identity for the discriminant."
+    },
+    {
+      "id": "PS",
+      "number": "3.2",
+      "kind": "lemma",
+      "title": "Polynomial simplification",
+      "section": "Section 3",
+      "deps": [],
+      "detail": "No earlier theorem-like result in the paper is used."
+    },
+    {
+      "id": "RJ",
+      "number": "3.4",
+      "kind": "proposition",
+      "title": "Root-free j-invariant",
+      "section": "Section 3",
+      "deps": [
+        "DM"
+      ],
+      "detail": "Uses Corollary 2.8 for the discriminant’s membership in the coefficient fraction field."
+    },
+    {
+      "id": "FDP",
+      "number": "3.6",
+      "kind": "lemma",
+      "title": "Free-determinant period",
+      "section": "Section 3",
+      "deps": [
+        "U"
+      ],
+      "detail": "Uses Theorem 2.2 together with the external determinant and analytic-uniformization inputs cited in the proof."
+    },
+    {
+      "id": "CP",
+      "number": "3.7",
+      "kind": "proposition",
+      "title": "Identification of the coarse curve",
+      "section": "Section 3",
+      "deps": [
+        "RJ",
+        "FDP"
+      ],
+      "detail": "Uses Proposition 3.4 for the rational inverse and Lemma 3.6 to identify the determinant fiber with the free-lattice component."
+    },
+    {
+      "id": "ELO",
+      "number": "3.8",
+      "kind": "proposition",
+      "title": "Elliptic local order",
+      "section": "Section 3",
+      "deps": [],
+      "detail": "No earlier theorem-like result in the paper is used."
+    },
+    {
+      "id": "DT",
+      "number": "4.4",
+      "kind": "proposition",
+      "title": "Divisor table",
+      "section": "Section 4",
+      "deps": [
+        "PS",
+        "CP",
+        "ELO"
+      ],
+      "detail": "Uses Lemma 3.2 for a nonvanishing coefficient, Proposition 3.7 for the cusp and elliptic-point locations, and Proposition 3.8 for the local order convention."
+    },
+    {
+      "id": "SCL",
+      "number": "4.5",
+      "kind": "proposition",
+      "title": "Standard-cusp leading terms",
+      "section": "Section 4",
+      "deps": [
+        "PS",
+        "FDP",
+        "CP",
+        "DT"
+      ],
+      "detail": "Uses Lemma 3.2, Lemma 3.6, Proposition 3.7, and Proposition 4.4 for nonvanishing, the period, the remaining cusp, and the divisor orders."
+    },
+    {
+      "id": "Basis",
+      "number": "4.7",
+      "kind": "theorem",
+      "title": "Bases in every weight and type",
+      "section": "Section 4",
+      "deps": [
+        "DT"
+      ],
+      "detail": "Uses Proposition 4.4 to translate holomorphy into polynomial degree conditions."
+    },
+    {
+      "id": "TZ",
+      "number": "4.10",
+      "kind": "theorem",
+      "title": "Minimal type-zero generators",
+      "section": "Section 4",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses Theorem 4.7 for the basis and dimension formulas in each type-zero weight."
+    },
+    {
+      "id": "FNE",
+      "number": "4.11",
+      "kind": "corollary",
+      "title": "Four coefficient forms are not enough",
+      "section": "Section 4",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses the dimension formulas supplied by Theorem 4.7."
+    },
+    {
+      "id": "AG",
+      "number": "4.12",
+      "kind": "theorem",
+      "title": "Finite all-type generating set",
+      "section": "Section 4",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses Theorem 4.7 for the initial space in each sector and for holomorphy of the generators."
+    },
+    {
+      "id": "IS",
+      "number": "4.14",
+      "kind": "proposition",
+      "title": "Indecomposable spaces",
+      "section": "Section 4",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses Theorem 4.7 for nonvanishing and the polynomial-space description of each weight-and-type space."
+    },
+    {
+      "id": "MAT",
+      "number": "4.16",
+      "kind": "theorem",
+      "title": "Minimal all-type generators",
+      "section": "Section 4",
+      "deps": [
+        "AG",
+        "IS"
+      ],
+      "detail": "Uses Proposition 4.14 for the indecomposable quotients and Theorem 4.12 to bound the contributing weights."
+    },
+    {
+      "id": "UPC",
+      "number": "4.17",
+      "kind": "lemma",
+      "title": "Universal product complements",
+      "section": "Section 4",
+      "deps": [],
+      "detail": "An independent polynomial-algebra argument; no earlier theorem-like result is used."
+    },
+    {
+      "id": "CC",
+      "number": "4.19",
+      "kind": "proposition",
+      "title": "Prescribed cusp conditions",
+      "section": "Section 4",
+      "deps": [
+        "Basis",
+        "DT"
+      ],
+      "detail": "Uses Theorem 4.7 for the polynomial basis and Proposition 4.4 for the cusp order calculations."
+    },
+    {
+      "id": "FCB",
+      "number": "5.2",
+      "kind": "theorem",
+      "title": "Free coefficient basis",
+      "section": "Section 5",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses Theorem 4.7 for the graded decompositions, dimension formula, and Hilbert-series calculation."
+    },
+    {
+      "id": "CN",
+      "number": "5.3",
+      "kind": "corollary",
+      "title": "Type-zero normalization",
+      "section": "Section 5",
+      "deps": [
+        "CR",
+        "DM",
+        "RJ",
+        "DT",
+        "Basis",
+        "FCB"
+      ],
+      "detail": "Uses Corollary 2.5, Corollary 2.8, Proposition 3.4, Proposition 4.4, Theorem 4.7, and Theorem 5.2 for the coefficient ring, discriminant, inverse, valuations, graded inequalities, and finiteness."
+    },
+    {
+      "id": "ATP",
+      "number": "5.4",
+      "kind": "proposition",
+      "title": "All-type power equation",
+      "section": "Section 5",
+      "deps": [
+        "Basis"
+      ],
+      "detail": "Uses Theorem 4.7 for the basis expression and degree bounds."
+    },
+    {
+      "id": "ATN",
+      "number": "5.5",
+      "kind": "theorem",
+      "title": "All-type normalization",
+      "section": "Section 5",
+      "deps": [
+        "ATP",
+        "AG",
+        "CN"
+      ],
+      "detail": "Uses Proposition 5.4 and Theorem 4.12 for finiteness and one inclusion, and Corollary 5.3 for normality and the type-zero closure argument."
+    },
+    {
+      "id": "ORN",
+      "number": "5.6",
+      "kind": "corollary",
+      "title": "One root is not enough",
+      "section": "Section 5",
+      "deps": [
+        "Basis",
+        "ATN"
+      ],
+      "detail": "Uses Theorem 4.7 to compute the relevant space and Theorem 5.5 for the field extension and basis over the type-zero ring."
+    },
+    {
+      "id": "Q2",
+      "number": "6.1",
+      "kind": "proposition",
+      "title": "Algebraic presentation for q=2",
+      "section": "Section 6",
+      "deps": [
+        "FCB"
+      ],
+      "detail": "Uses Theorem 5.2 for freeness and linear independence in the explicit presentation."
+    },
+    {
+      "id": "Q3",
+      "number": "6.2",
+      "kind": "corollary",
+      "title": "Closed minimal list for q=3",
+      "section": "Section 6",
+      "deps": [
+        "Basis",
+        "AG"
+      ],
+      "detail": "Uses Theorem 4.7 for the initial spaces and Theorem 4.12 for generation throughout later sectors."
+    },
+    {
+      "id": "Q4",
+      "number": "6.3",
+      "kind": "corollary",
+      "title": "Closed minimal list for q=4",
+      "section": "Section 6",
+      "deps": [
+        "Basis",
+        "AG",
+        "DT"
+      ],
+      "detail": "Uses Theorem 4.7 and Theorem 4.12 for the sector argument, and Proposition 4.4 for the exceptional pole calculation at h=1."
+    },
+    {
+      "id": "K",
+      "number": "A.1",
+      "kind": "proposition",
+      "title": "Keller–kappa comparison",
+      "section": "Appendix A",
+      "deps": [
+        "CP",
+        "SCL"
+      ],
+      "detail": "Uses Proposition 3.7 for the cusp and elliptic-point locations and Proposition 4.5 to identify the standard analytic cusp with infinity."
+    }
+  ]
+}
+
+</script>
+<script>
+const KINDS = new Set(['main', 'theorem', 'lemma', 'proposition', 'corollary']);
+
+function requireObject(value, path) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${path} must be an object`);
+  }
+  return value;
+}
+
+function requiredString(value, path) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`${path} must be a non-empty string`);
+  }
+  return value;
+}
+
+function optionalString(value, path, fallback) {
+  if (value === undefined) return fallback;
+  return requiredString(value, path);
+}
+
+function displayNumber(value, path) {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return requiredString(value, path);
+}
+
+function stringArray(value, path, { unique = true } = {}) {
+  if (!Array.isArray(value)) throw new Error(`${path} must be an array`);
+  const result = value.map((entry, index) => requiredString(entry, `${path}[${index}]`));
+  if (unique && new Set(result).size !== result.length) {
+    throw new Error(`${path} must not contain duplicate entries`);
+  }
+  return result;
+}
+
+function normalizeGraph(raw) {
+  requireObject(raw, 'The root');
+  if (!Array.isArray(raw.results) || raw.results.length === 0) {
+    throw new Error('results must be a non-empty array');
+  }
+
+  const ids = new Set();
+  const results = raw.results.map((entry, index) => {
+    requireObject(entry, `results[${index}]`);
+    const path = `results[${index}]`;
+    const id = requiredString(entry.id, `${path}.id`);
+    if (ids.has(id)) throw new Error(`Duplicate result id: ${id}`);
+    ids.add(id);
+    if (!KINDS.has(entry.kind)) {
+      throw new Error(`${path}.kind must be one of: ${[...KINDS].join(', ')}`);
+    }
+    const deps = entry.deps === undefined ? [] : stringArray(entry.deps, `${path}.deps`);
+    return {
+      id,
+      number: displayNumber(entry.number, `${path}.number`),
+      kind: entry.kind,
+      title: requiredString(entry.title, `${path}.title`),
+      section: optionalString(entry.section, `${path}.section`, 'Results'),
+      detail: optionalString(entry.detail, `${path}.detail`, 'No additional detail is provided.'),
+      deps,
+    };
+  });
+  for (const result of results) {
+    for (const dependency of result.deps) {
+      if (!ids.has(dependency)) {
+        throw new Error(`Result ${result.id} depends on missing id: ${dependency}`);
+      }
+      if (dependency === result.id) {
+        throw new Error(`Result ${result.id} cannot depend on itself`);
+      }
+    }
+  }
+
+  const metadataInput = raw.metadata === undefined ? {} : requireObject(raw.metadata, 'metadata');
+  const metadata = {
+    title: optionalString(metadataInput.title, 'metadata.title', 'Theorem Dependencies'),
+    subtitle: optionalString(
+      metadataInput.subtitle,
+      'metadata.subtitle',
+      'Arrows point downward from a prerequisite to the result that uses it.',
+    ),
+    resultLabel: optionalString(metadataInput.resultLabel, 'metadata.resultLabel', 'results'),
+  };
+
+  const discoveredSections = [...new Set(results.map(result => result.section))];
+  const requestedOrder = raw.sectionOrder === undefined
+    ? []
+    : stringArray(raw.sectionOrder, 'sectionOrder');
+  const sectionOrder = [
+    ...requestedOrder,
+    ...discoveredSections.filter(section => !requestedOrder.includes(section)),
+  ];
+
+  const layoutInput = raw.layout === undefined ? {} : requireObject(raw.layout, 'layout');
+  const maxColumns = layoutInput.maxColumns === undefined ? 6 : layoutInput.maxColumns;
+  if (!Number.isInteger(maxColumns) || maxColumns < 1 || maxColumns > 12) {
+    throw new Error('layout.maxColumns must be an integer between 1 and 12');
+  }
+  const overrideInput = layoutInput.levelOverrides === undefined
+    ? {}
+    : requireObject(layoutInput.levelOverrides, 'layout.levelOverrides');
+  const levelOverrides = {};
+  for (const [id, level] of Object.entries(overrideInput)) {
+    if (!ids.has(id)) throw new Error(`layout.levelOverrides references missing id: ${id}`);
+    if (!Number.isInteger(level) || level < 0 || level > 100) {
+      throw new Error(`layout.levelOverrides.${id} must be an integer between 0 and 100`);
+    }
+    levelOverrides[id] = level;
+  }
+  const lastInLayer = layoutInput.lastInLayer === undefined
+    ? []
+    : stringArray(layoutInput.lastInLayer, 'layout.lastInLayer');
+  for (const id of lastInLayer) {
+    if (!ids.has(id)) throw new Error(`layout.lastInLayer references missing id: ${id}`);
+  }
+
+  return {
+    metadata,
+    sectionOrder,
+    results,
+    layout: { maxColumns, levelOverrides, lastInLayer },
+  };
+}
+
+function serializeGraph(data) {
+  return JSON.stringify({
+    format: 'theorem-graph-offline-text-v1',
+    metadata: data.metadata,
+    sectionOrder: data.sectionOrder,
+    layout: data.layout,
+    results: data.results,
+  }, null, 2);
+}
+
+function normalizeOfflineText(text) {
+  let raw;
+  try { raw = JSON.parse(text); }
+  catch { throw new Error('Offline text must be valid JSON. Paste the complete graph object.'); }
+  if (raw.format !== undefined && raw.format !== 'theorem-graph-offline-text-v1') {
+    throw new Error(`Unsupported offline format: ${raw.format}`);
+  }
+  return raw;
+}
+
+async function loadGraph() {
+  if (window.__offlineText) {
+    const graph = normalizeGraph(normalizeOfflineText(window.__offlineText));
+    graph.source = 'offline text';
+    return graph;
+  }
+  if (window.location.protocol === 'file:') {
+    const embedded = document.getElementById('default-graph-data');
+    if (!embedded) throw new Error('The embedded default graph is missing.');
+    const graph = normalizeGraph(JSON.parse(embedded.textContent));
+    graph.source = 'embedded example';
+    return graph;
+  }
+  const querySource = new URLSearchParams(window.location.search).get('data');
+  const requested = querySource || document.body.dataset.graphUrl || './data/graph.json';
+  const url = new URL(requested, document.baseURI);
+  if (url.origin !== window.location.origin) {
+    throw new Error('The data file must use the same origin as the page.');
+  }
+  const response = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!response.ok) {
+    throw new Error(`Cannot load ${url.pathname}: HTTP ${response.status}`);
+  }
+  let raw;
+  try {
+    raw = await response.json();
+  } catch {
+    throw new Error(`The data file is not valid JSON: ${url.pathname}`);
+  }
+  const graph = normalizeGraph(raw);
+  graph.source = url.pathname;
+  return graph;
+}
+
+
+
+const KIND_LABELS = {
+  main: 'Theorem', theorem: 'Theorem', lemma: 'Lemma',
+  proposition: 'Proposition', corollary: 'Corollary',
+};
+
+function showError(error) {
+  const status = document.getElementById('app-status');
+  status.hidden = false;
+  status.classList.add('error');
+  status.textContent = `Unable to load the graph: ${error.message}`;
+  const inspector = document.getElementById('inspector-content');
+  const heading = document.createElement('h2');
+  heading.textContent = 'Check the JSON data';
+  const detail = document.createElement('p');
+  detail.className = 'inspector-intro';
+  detail.textContent = 'See JSON_FORMAT.md for the supported fields and validation rules.';
+  inspector.replaceChildren(heading, detail);
+  document.querySelectorAll('.control').forEach(button => { button.disabled = true; });
+  document.documentElement.dataset.graphError = 'true';
+}
+
+async function main() {
+  document.getElementById('graph-canvas').replaceChildren();
+  const initialSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  initialSvg.id = 'graph-edges';
+  initialSvg.setAttribute('class', 'graph-edges');
+  document.getElementById('graph-canvas').appendChild(initialSvg);
+  document.getElementById('text-content').replaceChildren();
+  document.getElementById('inspector-content').replaceChildren();
+  delete document.documentElement.dataset.graphError;
+  const data = await loadGraph();
+  const results = data.results;
+  document.title = data.metadata.title;
+  document.getElementById('page-title').textContent = data.metadata.title;
+  document.getElementById('page-subtitle').textContent = data.metadata.subtitle;
+  document.getElementById('result-count').textContent = String(results.length);
+  document.getElementById('result-label').textContent = data.metadata.resultLabel;
+  document.getElementById('header-stat').setAttribute('aria-label', `${results.length} ${data.metadata.resultLabel} in the graph`);
+
+  const byId = new Map(results.map(result => [result.id, result]));
+  const dependents = new Map(results.map(result => [result.id, []]));
+  for (const result of results) {
+    for (const dependency of result.deps) dependents.get(dependency).push(result.id);
+  }
+
+  // Longest-path layers make every dependency arrow point to a lower visual row.
+  const levels = new Map();
+  function getLevel(id, visiting = new Set()) {
+    if (levels.has(id)) return levels.get(id);
+    if (visiting.has(id)) throw new Error(`Dependency cycle at ${id}`);
+    const node = byId.get(id);
+    const nextVisiting = new Set(visiting).add(id);
+    const level = node.deps.length ? Math.max(...node.deps.map(dep => getLevel(dep, nextVisiting))) + 1 : 0;
+    levels.set(id, level);
+    return level;
+  }
+  for (const result of results) getLevel(result.id);
+  // Optional visual placement overrides are data-driven and never change the DAG.
+  for (const [id,level] of Object.entries(data.layout.levelOverrides)) levels.set(id,level);
+  for (const result of results) {
+    for (const dependency of result.deps) {
+      if (levels.get(result.id) <= levels.get(dependency)) {
+        throw new Error(`Visual level of ${result.id} must be greater than its prerequisite ${dependency}`);
+      }
+    }
+  }
+  const maxLevel = Math.max(...levels.values());
+  const layers = Array.from({length:maxLevel + 1}, () => []);
+  for (const result of results) layers[levels.get(result.id)].push(result.id);
+
+  // Barycentric ordering reduces crossings while preserving the vertical hierarchy.
+  function orderLayers() {
+    for (let pass = 0; pass < 4; pass++) {
+      const downward = pass % 2 === 0;
+      const sequence = downward ? layers.map((_,i) => i) : layers.map((_,i) => layers.length - 1 - i);
+      for (const level of sequence) {
+        if (level === 0 && downward) continue;
+        const layer = layers[level];
+        const centers = new Map();
+        layer.forEach((id,index) => centers.set(id,index));
+        const neighborIds = id => downward ? byId.get(id).deps : dependents.get(id);
+        layer.sort((a,b) => {
+          const aNeighbors = neighborIds(a).filter(id => levels.get(id) !== level);
+          const bNeighbors = neighborIds(b).filter(id => levels.get(id) !== level);
+          const center = (id,neighbors) => neighbors.length ? neighbors.reduce((sum,n) => {
+            const parentLayer = layers[levels.get(n)];
+            return sum + Math.max(0,parentLayer.indexOf(n));
+          },0) / neighbors.length : centers.get(id);
+          return center(a,aNeighbors) - center(b,bNeighbors);
+        });
+      }
+    }
+  }
+  orderLayers();
+  // Optional ordering hints place selected nodes at the end of their visual layer.
+  for (const id of data.layout.lastInLayer) {
+    const layer = layers[levels.get(id)];
+    layer.push(layer.splice(layer.indexOf(id),1)[0]);
+  }
+
+  const NODE_WIDTH = 180;
+  const NODE_HEIGHT = 82;
+  const COLUMN_GAP = 20;
+  const ROW_GAP = 48;
+  const LEVEL_GAP = 58;
+  const MAX_COLUMNS = data.layout.maxColumns;
+  const MARGIN = 36;
+  const positions = new Map();
+  let y = MARGIN;
+  let maxRowWidth = 0;
+
+  for (const layer of layers) {
+    const rowCount = Math.ceil(layer.length / MAX_COLUMNS);
+    for (let row = 0; row < rowCount; row++) {
+      const rowIds = layer.slice(row * MAX_COLUMNS,(row + 1) * MAX_COLUMNS);
+      const rowWidth = rowIds.length * NODE_WIDTH + Math.max(0,rowIds.length - 1) * COLUMN_GAP;
+      maxRowWidth = Math.max(maxRowWidth,rowWidth);
+      rowIds.forEach((id,index) => {
+        positions.set(id,{x:index * (NODE_WIDTH + COLUMN_GAP),y});
+      });
+      y += NODE_HEIGHT + (row === rowCount - 1 ? LEVEL_GAP : ROW_GAP);
+    }
+  }
+  const graphWidth = maxRowWidth + 2 * MARGIN;
+  const graphHeight = y - LEVEL_GAP + MARGIN;
+  // Center every row independently within the fixed graph width.
+  for (const layer of layers) {
+    const rowCount = Math.ceil(layer.length / MAX_COLUMNS);
+    for (let row = 0; row < rowCount; row++) {
+      const rowIds = layer.slice(row * MAX_COLUMNS,(row + 1) * MAX_COLUMNS);
+      const rowWidth = rowIds.length * NODE_WIDTH + Math.max(0,rowIds.length - 1) * COLUMN_GAP;
+      const offset = MARGIN + (maxRowWidth - rowWidth) / 2;
+      rowIds.forEach((id,index) => {
+        const position = positions.get(id);
+        position.x = offset + index * (NODE_WIDTH + COLUMN_GAP);
+      });
+    }
+  }
+
+  const canvas = document.getElementById('graph-canvas');
+  const scaler = document.getElementById('graph-scaler');
+  const viewport = document.getElementById('graph-viewport');
+  const svg = document.getElementById('graph-edges');
+  const inspector = document.getElementById('inspector-content');
+  const zoomValue = document.getElementById('zoom-value');
+  const zoomOut = document.getElementById('zoom-out');
+  const zoomIn = document.getElementById('zoom-in');
+  let selectedId = null;
+  let zoom = 1;
+  let autoFit = true;
+  const edgeElements = [];
+  const nodeElements = new Map();
+  const NS = 'http://www.w3.org/2000/svg';
+
+  canvas.style.width = `${graphWidth}px`;
+  canvas.style.height = `${graphHeight}px`;
+  svg.setAttribute('viewBox',`0 0 ${graphWidth} ${graphHeight}`);
+  svg.setAttribute('width',graphWidth);
+  svg.setAttribute('height',graphHeight);
+  svg.innerHTML = `<defs>
+    <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--edge)"></path></marker>
+    <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--active)"></path></marker>
+  </defs>`;
+
+  function nodeLabel(node) {
+    return `${KIND_LABELS[node.kind]} ${node.number}`;
+  }
+  function edgeCurve(source,target) {
+    const start = positions.get(source);
+    const end = positions.get(target);
+    const sx = start.x + NODE_WIDTH / 2;
+    const sy = start.y + NODE_HEIGHT + 2;
+    const tx = end.x + NODE_WIDTH / 2;
+    const ty = end.y - 5;
+    const distance = Math.max(38,ty - sy);
+    const bend = Math.min(110,distance * .42);
+    return `M ${sx} ${sy} C ${sx} ${sy + bend}, ${tx} ${ty - bend}, ${tx} ${ty}`;
+  }
+  for (const result of results) {
+    for (const dependency of result.deps) {
+      const path = document.createElementNS(NS,'path');
+      path.setAttribute('d',edgeCurve(dependency,result.id));
+      path.setAttribute('class','edge');
+      path.setAttribute('marker-end','url(#arrow-default)');
+      path.dataset.source = dependency;
+      path.dataset.target = result.id;
+      svg.appendChild(path);
+      edgeElements.push(path);
+    }
+  }
+  for (const result of results) {
+    const position = positions.get(result.id);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `node kind-${result.kind}`;
+    button.style.left = `${position.x}px`;
+    button.style.top = `${position.y}px`;
+    button.dataset.id = result.id;
+    button.setAttribute('aria-label',`${nodeLabel(result)}: ${result.title}. Select to show dependencies.`);
+    button.setAttribute('aria-pressed','false');
+    const idLine = document.createElement('span');
+    idLine.className = 'node-id';
+    idLine.textContent = nodeLabel(result);
+    const title = document.createElement('span');
+    title.className = 'node-title';
+    title.textContent = result.title;
+    button.append(idLine,title);
+    button.addEventListener('click',() => selectResult(result.id));
+    canvas.appendChild(button);
+    nodeElements.set(result.id,button);
+  }
+
+  function walk(id,neighbors) {
+    const seen = new Set([id]);
+    const stack = [id];
+    while (stack.length) {
+      const current = stack.pop();
+      for (const next of neighbors(current)) {
+        if (!seen.has(next)) { seen.add(next); stack.push(next); }
+      }
+    }
+    return seen;
+  }
+  function activePath(id) {
+    if (!id) return {nodes:new Set(),edges:new Set()};
+    const nodes = new Set([...walk(id,key => byId.get(key).deps),...walk(id,key => dependents.get(key))]);
+    const edges = new Set();
+    function upstream(current) {
+      for (const dep of byId.get(current).deps) {
+        const key = `${dep}>${current}`;
+        if (edges.has(key)) continue;
+        edges.add(key);
+        upstream(dep);
+      }
+    }
+    function downstream(current) {
+      for (const next of dependents.get(current)) {
+        const key = `${current}>${next}`;
+        if (edges.has(key)) continue;
+        edges.add(key);
+        downstream(next);
+      }
+    }
+    upstream(id);
+    downstream(id);
+    return {nodes,edges};
+  }
+  function linkButton(id) {
+    const node = byId.get(id);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'link-button';
+    button.dataset.target = id;
+    button.textContent = `${nodeLabel(node)} — ${node.title}`;
+    return button;
+  }
+  function renderInspector() {
+    inspector.replaceChildren();
+    if (!selectedId) {
+      const kicker = document.createElement('p');
+      kicker.className = 'inspector-kicker';
+      kicker.textContent = 'Reading direction';
+      const heading = document.createElement('h2');
+      heading.textContent = 'Choose a result';
+      const intro = document.createElement('p');
+      intro.className = 'inspector-intro';
+      intro.textContent = 'The upper rows contain initial inputs. Each downward arrow leads to a result whose statement or proof directly uses the upper result.';
+      const rule = document.createElement('hr');
+      rule.className = 'inspector-rule';
+      const detail = document.createElement('section');
+      detail.className = 'detail-section';
+      const subheading = document.createElement('h3');
+      subheading.textContent = 'Trace a proof chain';
+      const copy = document.createElement('p');
+      copy.textContent = 'Click any node to highlight all of its upstream prerequisites and downstream applications. The panel then lists its direct prerequisites and direct dependents.';
+      detail.append(subheading,copy);
+      inspector.append(kicker,heading,intro,rule,detail);
+      return;
+    }
+    const node = byId.get(selectedId);
+    const path = activePath(selectedId);
+    const kicker = document.createElement('p');
+    kicker.className = 'inspector-kicker';
+    kicker.textContent = `${nodeLabel(node)} · ${node.section}`;
+    const heading = document.createElement('h2');
+    heading.textContent = node.title;
+    const description = document.createElement('section');
+    description.className = 'detail-section';
+    const descriptionTitle = document.createElement('h3');
+    descriptionTitle.textContent = 'Role in the argument';
+    const descriptionCopy = document.createElement('p');
+    descriptionCopy.textContent = node.detail;
+    description.append(descriptionTitle,descriptionCopy);
+    const prerequisiteSection = document.createElement('section');
+    prerequisiteSection.className = 'detail-section';
+    const prerequisiteTitle = document.createElement('h3');
+    prerequisiteTitle.textContent = `Direct prerequisites · ${node.deps.length}`;
+    prerequisiteSection.appendChild(prerequisiteTitle);
+    if (node.deps.length) {
+      const list = document.createElement('div');
+      list.className = 'link-list';
+      node.deps.forEach(id => list.appendChild(linkButton(id)));
+      prerequisiteSection.appendChild(list);
+    } else {
+      const empty = document.createElement('p');
+      empty.className = 'empty-note';
+      empty.textContent = 'No earlier theorem-like result is used.';
+      prerequisiteSection.appendChild(empty);
+    }
+    const dependentSection = document.createElement('section');
+    dependentSection.className = 'detail-section';
+    const dependentTitle = document.createElement('h3');
+    const directDependents = dependents.get(selectedId);
+    dependentTitle.textContent = `Direct dependents · ${directDependents.length}`;
+    dependentSection.appendChild(dependentTitle);
+    if (directDependents.length) {
+      const list = document.createElement('div');
+      list.className = 'link-list';
+      directDependents.forEach(id => list.appendChild(linkButton(id)));
+      dependentSection.appendChild(list);
+    } else {
+      const empty = document.createElement('p');
+      empty.className = 'empty-note';
+      empty.textContent = 'No later result in the paper directly uses this entry.';
+      dependentSection.appendChild(empty);
+    }
+    const rule = document.createElement('hr');
+    rule.className = 'inspector-rule';
+    const chain = document.createElement('p');
+    chain.className = 'inspector-intro';
+    chain.textContent = `${path.nodes.size} results are highlighted in the full upstream and downstream chain.`;
+    inspector.append(kicker,heading,description,prerequisiteSection,dependentSection,rule,chain);
+  }
+  function updateGraph() {
+    const path = activePath(selectedId);
+    for (const [id,element] of nodeElements) {
+      const isSelected = id === selectedId;
+      element.classList.toggle('selected',isSelected);
+      element.classList.toggle('related',Boolean(selectedId) && path.nodes.has(id) && !isSelected);
+      element.classList.toggle('dimmed',Boolean(selectedId) && !path.nodes.has(id));
+      element.setAttribute('aria-pressed',String(isSelected));
+    }
+    for (const edge of edgeElements) {
+      const key = `${edge.dataset.source}>${edge.dataset.target}`;
+      const active = Boolean(selectedId) && path.edges.has(key);
+      edge.classList.toggle('active',active);
+      edge.classList.toggle('dimmed',Boolean(selectedId) && !active);
+      edge.setAttribute('marker-end',active ? 'url(#arrow-active)' : 'url(#arrow-default)');
+    }
+    renderInspector();
+  }
+  function centerNode(id) {
+    const position = positions.get(id);
+    viewport.scrollTo({
+      left:(position.x + NODE_WIDTH / 2) * zoom - viewport.clientWidth / 2,
+      top:(position.y + NODE_HEIGHT / 2) * zoom - viewport.clientHeight / 2,
+      behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    });
+  }
+  function selectResult(id,fromInspector = false) {
+    selectedId = selectedId === id && !fromInspector ? null : id;
+    updateGraph();
+    if (fromInspector && selectedId) centerNode(selectedId);
+  }
+  inspector.onclick = event => {
+    const button = event.target.closest('button[data-target]');
+    if (button) selectResult(button.dataset.target,true);
+  };
+  const inspectorToggle = document.getElementById('inspector-toggle');
+  inspectorToggle.onclick = () => {
+    const expanded = !document.body.classList.contains('inspector-expanded');
+    document.body.classList.toggle('inspector-expanded', expanded);
+    document.body.classList.toggle('inspector-collapsed', !expanded);
+    inspectorToggle.setAttribute('aria-expanded', String(expanded));
+    inspectorToggle.textContent = expanded ? 'Hide details' : 'Details';
+  };
+  document.getElementById('show-all').onclick = () => {
+    selectedId = null;
+    updateGraph();
+  };
+  document.onkeydown = event => {
+    if (event.key === 'Escape' && selectedId) {
+      selectedId = null;
+      updateGraph();
+    }
+  };
+  function applyZoom(nextZoom,preserveCenter = true) {
+    const oldZoom = zoom;
+    const centerX = (viewport.scrollLeft + viewport.clientWidth / 2) / oldZoom;
+    const centerY = (viewport.scrollTop + viewport.clientHeight / 2) / oldZoom;
+    zoom = Math.min(1.4,Math.max(.45,nextZoom));
+    scaler.style.width = `${graphWidth * zoom}px`;
+    scaler.style.height = `${graphHeight * zoom}px`;
+    scaler.style.transform = `scale(${zoom})`;
+    zoomValue.textContent = `${Math.round(zoom * 100)}%`;
+    zoomOut.disabled = zoom <= .45;
+    zoomIn.disabled = zoom >= 1.4;
+    document.getElementById('fit-graph').setAttribute('aria-pressed',String(autoFit));
+    if (preserveCenter) {
+      viewport.scrollLeft = centerX * zoom - viewport.clientWidth / 2;
+      viewport.scrollTop = centerY * zoom - viewport.clientHeight / 2;
+    }
+  }
+  function fitGraph() {
+    autoFit = true;
+    const available = viewport.clientWidth - 24;
+    const fitted = Math.min(1,available / graphWidth);
+    const readableMinimum = viewport.clientWidth < 600 ? .8 : .45;
+    applyZoom(Math.max(readableMinimum,fitted),false);
+    viewport.scrollTo({left:0,top:0,behavior:'instant'});
+  }
+  zoomOut.onclick = () => { autoFit = false; applyZoom(zoom - .1); };
+  zoomIn.onclick = () => { autoFit = false; applyZoom(zoom + .1); };
+  document.getElementById('fit-graph').onclick = fitGraph;
+  window.onresize = () => {
+    if (!autoFit) return;
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(fitGraph);
+  };
+
+  function setupOfflineTools(data) {
+    const dialog = document.getElementById('offline-dialog');
+    const textarea = document.getElementById('offline-text');
+    const status = document.getElementById('offline-status');
+    document.getElementById('offline-tools').onclick = () => {
+      textarea.value = serializeGraph(data);
+      status.textContent = 'This is the complete graph, ready to copy or download.';
+      if (!dialog.open) dialog.showModal();
+    };
+    document.getElementById('offline-copy').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+        status.textContent = 'Copied the complete offline graph to the clipboard.';
+      } catch {
+        textarea.focus(); textarea.select();
+        document.execCommand('copy');
+        status.textContent = 'Text selected. Copy it with Ctrl/Cmd+C.';
+      }
+    };
+    document.getElementById('offline-download').onclick = () => {
+      const blob = new Blob([textarea.value], {type: 'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${data.metadata.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-').replace(/^-+|-+$/g, '') || 'theorem-graph'}.txt`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Offline text downloaded. The file contains all results and dependencies.';
+    };
+    const fileInput = document.getElementById('offline-file');
+    document.getElementById('offline-file-button').onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      textarea.value = await file.text();
+      status.textContent = `Loaded ${file.name}. Review the text and choose Apply text.`;
+    };
+    document.getElementById('offline-apply').onclick = async () => {
+      try {
+        window.__offlineText = textarea.value;
+        await main();
+        dialog.close();
+      } catch (error) { status.textContent = error.message; }
+    };
+    document.getElementById('offline-reset').onclick = async () => {
+      delete window.__offlineText;
+      await main();
+      dialog.close();
+    };
+    document.getElementById('offline-close').onclick = () => dialog.close();
+  }
+
+  const sectionOrder = data.sectionOrder;
+  const textContent = document.getElementById('text-content');
+  for (const section of sectionOrder) {
+    const heading = document.createElement('h3');
+    heading.textContent = section;
+    const list = document.createElement('ul');
+    for (const node of results.filter(result => result.section === section)) {
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      name.textContent = `${nodeLabel(node)} (${node.title}). `;
+      item.appendChild(name);
+      item.append(document.createTextNode(node.detail));
+      list.appendChild(item);
+    }
+    textContent.append(heading,list);
+  }
+
+  setupOfflineTools(data);
+  updateGraph();
+  requestAnimationFrame(fitGraph);
+
+  document.getElementById('app-status').hidden = true;
+  document.documentElement.dataset.graphReady = 'true';
+}
+
+main().catch(showError);
+
+</script>
 </body>
 </html>
